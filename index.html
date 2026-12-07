@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Rocket Stars</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
@@ -33,7 +33,7 @@
 <body>
 
   <div class="header">
-    <div class="balance-box">Баланс:<div class="balance-val"><span id="bal">...</span> ⭐</div></div>
+    <div class="balance-box">Баланс:<div class="balance-val"><span id="bal">100</span> ⭐</div></div>
     <button class="topup-btn" onclick="topup()">+ Пополнить</button>
   </div>
 
@@ -43,7 +43,7 @@
       <div class="rocket">🚀</div>
     </div>
     <div class="multiplier" id="mult">x1.00</div>
-    <div class="status-text" id="status">Загрузка сервера...</div>
+    <div class="status-text" id="status">Введите ставку</div>
   </div>
 
   <div class="controls">
@@ -51,48 +51,37 @@
       <input type="number" id="bet" class="bet-input" value="10" min="10">
       <button class="max-btn" onclick="setMax()">MAX</button>
     </div>
-    <button class="main-btn btn-start" id="btnStart" onclick="start()" disabled>ЗАПУСТИТЬ 🚀</button>
+    <button class="main-btn btn-start" id="btnStart" onclick="start()">ЗАПУСТИТЬ 🚀</button>
     <button class="main-btn btn-cash" id="btnCash" onclick="cashout()" disabled>ЗАБРАТЬ 💰</button>
   </div>
 
   <script>
-    const API_URL = 'https://flat-grass-7e69.ildilon99.workers.dev'; // Твоя ссылка на сервер!
-    let balance = 0;
+    let balance = parseInt(localStorage.getItem('rs_balance') || '100');
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
 
     try {
       if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
     } catch(e) {}
 
-    // При старте игры стучимся на сервер за балансом
-    async function loadBalance() {
-      try {
-        const res = await fetch(`${API_URL}/api/balance`);
-        const data = await res.json();
-        balance = data.balance;
-        document.getElementById('bal').innerText = balance;
-        document.getElementById('btnStart').disabled = false;
-        document.getElementById('status').innerText = 'Сервер подключен!';
-      } catch(e) {
-        document.getElementById('status').innerText = 'Ошибка подключения к серверу (но играть можно)';
-        balance = 100; // Аварийный баланс, если сервер не отвечает
-        document.getElementById('bal').innerText = balance;
-        document.getElementById('btnStart').disabled = false;
-      }
+    updateUI();
+
+    function updateUI() {
+      document.getElementById('bal').innerText = balance;
+      localStorage.setItem('rs_balance', balance);
     }
-    loadBalance();
 
     function setMax() { document.getElementById('bet').value = balance; }
 
-    async function topup() {
-      // Отправляем запрос на сервер (пока он просто начислит 1000 тестовых)
-      // Позже мы заменим это на реальные Stars
-      try {
-        const res = await fetch(`${API_URL}/api/balance`);
-        balance += 1000;
-        document.getElementById('bal').innerText = balance;
+    function topup() {
+      // Отправляем команду боту через Telegram WebApp, чтобы он выставил счет
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.sendData(JSON.stringify({ action: "topup", amount: 50 }));
+        window.Telegram.WebApp.close(); // Закрываем игру, чтобы бот показал счет
+      } else {
+        // Если тестируем в браузере, просто начисляем
+        balance += 1000; updateUI();
         document.getElementById('status').innerText = '🎁 +1000 тестовых монет!';
-      } catch(e) { alert('Ошибка пополнения'); }
+      }
     }
 
     function start() {
@@ -101,8 +90,7 @@
       if (isNaN(betVal) || betVal < 10) { document.getElementById('status').innerText = '❌ Мин. ставка 10'; return; }
       if (betVal > balance) { document.getElementById('status').innerText = '❌ Недостаточно монет'; return; }
 
-      currentBet = betVal; balance -= currentBet;
-      document.getElementById('bal').innerText = balance;
+      currentBet = betVal; balance -= currentBet; updateUI();
 
       gameActive = true; multiplier = 1.0; rocketPos = 0;
       crashPoint = Math.max(1.01, (0.96 / (1 - Math.random())));
@@ -130,7 +118,7 @@
       if (!gameActive) return;
       clearInterval(gameTimer); gameActive = false;
       let winAmount = Math.floor(currentBet * multiplier);
-      balance += winAmount; document.getElementById('bal').innerText = balance;
+      balance += winAmount; updateUI();
       
       document.getElementById('btnStart').disabled = false;
       document.getElementById('btnCash').disabled = true;
@@ -160,4 +148,4 @@
     }
   </script>
 </body>
-    </html>
+</html>
