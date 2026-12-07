@@ -4,89 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Rocket Stars</title>
-  <!-- Подключаем Telegram WebApp -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body {
-      background: radial-gradient(circle at 50% 0%, #1e264f 0%, #0a0e27 80%);
-      color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-    }
-    
-    /* Шапка */
-    .header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 15px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: sans-serif; }
+    body { background: radial-gradient(circle at 50% 0%, #1e264f 0%, #0a0e27 80%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .header { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1); }
     .balance-box { font-size: 14px; color: #9ca3af; }
     .balance-val { font-size: 22px; font-weight: bold; color: #facc15; }
-    .topup-btn {
-      background: #38bdf8; color: #0a0e27; border: none; padding: 10px 15px;
-      border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px;
-    }
-    .topup-btn:active { transform: scale(0.95); }
-
-    /* Игровое поле */
-    .game-area {
-      flex: 1; position: relative; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; overflow: hidden;
-    }
-    
-    /* Ракета и пламя */
-    .rocket-wrapper {
-      position: absolute; bottom: 20%; transition: transform 0.1s linear;
-      display: flex; flex-direction: column; align-items: center;
-    }
+    .topup-btn { background: #38bdf8; color: #0a0e27; border: none; padding: 10px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .game-area { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+    .rocket-wrapper { position: absolute; bottom: 20%; transition: transform 0.1s linear; display: flex; flex-direction: column; align-items: center; }
     .rocket { font-size: 80px; line-height: 1; }
-    .flame {
-      width: 20px; height: 40px; background: linear-gradient(to bottom, #facc15, #ef4444);
-      border-radius: 50% 50% 20% 20%; margin-top: -10px;
-      animation: flicker 0.1s infinite alternate; opacity: 0.8;
-    }
-    @keyframes flicker {
-      0% { transform: scaleY(1); opacity: 0.8; }
-      100% { transform: scaleY(1.3); opacity: 1; }
-    }
-
-    /* Множитель */
-    .multiplier {
-      font-size: 80px; font-weight: 900; color: #4ade80;
-      text-shadow: 0 0 30px rgba(74, 222, 128, 0.6); z-index: 10;
-      transition: color 0.2s, transform 0.1s;
-    }
+    .flame { width: 20px; height: 40px; background: linear-gradient(to bottom, #facc15, #ef4444); border-radius: 50% 50% 20% 20%; margin-top: -10px; animation: flicker 0.1s infinite alternate; opacity: 0.8; }
+    @keyframes flicker { 0% { transform: scaleY(1); opacity: 0.8; } 100% { transform: scaleY(1.3); opacity: 1; } }
+    .multiplier { font-size: 80px; font-weight: 900; color: #4ade80; text-shadow: 0 0 30px rgba(74, 222, 128, 0.6); z-index: 10; transition: color 0.2s, transform 0.1s; }
     .multiplier.crashed { color: #ef4444; text-shadow: 0 0 30px rgba(239, 68, 68, 0.8); transform: scale(1.1); }
-    
     .status-text { font-size: 16px; color: #9ca3af; margin-top: 10px; z-index: 10; }
-
-    /* История */
-    .history { display: flex; gap: 8px; padding: 0 15px; overflow-x: auto; margin-bottom: 10px; height: 30px; }
-    .h-item { padding: 4px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; white-space: nowrap; }
-    .h-win { background: rgba(74, 222, 128, 0.2); color: #4ade80; border: 1px solid #4ade80; }
-    .h-lose { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
-
-    /* Панель управления */
-    .controls {
-      padding: 15px; background: rgba(0,0,0,0.5); border-top-left-radius: 20px; border-top-right-radius: 20px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
+    .controls { padding: 15px; background: rgba(0,0,0,0.5); border-top-left-radius: 20px; border-top-right-radius: 20px; display: flex; flex-direction: column; gap: 10px; }
     .input-row { display: flex; gap: 10px; }
-    .bet-input {
-      flex: 1; padding: 15px; font-size: 18px; font-weight: bold; text-align: center;
-      background: #1a1f3a; border: 2px solid #333; border-radius: 12px; color: #fff; outline: none;
-    }
-    .bet-input:focus { border-color: #facc15; }
-    .max-btn {
-      padding: 0 20px; background: #2a2f5a; border: none; border-radius: 12px;
-      color: #fff; font-weight: bold; font-size: 14px; cursor: pointer;
-    }
-    .max-btn:active { transform: scale(0.95); }
-
-    .main-btn {
-      width: 100%; padding: 20px; border: none; border-radius: 14px;
-      font-size: 20px; font-weight: bold; color: #0a0e27; cursor: pointer;
-      text-transform: uppercase; transition: transform 0.1s;
-    }
-    .main-btn:active { transform: scale(0.97); }
+    .bet-input { flex: 1; padding: 15px; font-size: 18px; font-weight: bold; text-align: center; background: #1a1f3a; border: 2px solid #333; border-radius: 12px; color: #fff; outline: none; }
+    .max-btn { padding: 0 20px; background: #2a2f5a; border: none; border-radius: 12px; color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+    .main-btn { width: 100%; padding: 20px; border: none; border-radius: 14px; font-size: 20px; font-weight: bold; color: #0a0e27; cursor: pointer; text-transform: uppercase; transition: transform 0.1s; }
     .btn-start { background: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 5px 15px rgba(34, 197, 94, 0.4); }
     .btn-cash { background: linear-gradient(135deg, #facc15, #eab308); box-shadow: 0 5px 15px rgba(234, 179, 8, 0.4); }
     .main-btn:disabled { opacity: 0.3; box-shadow: none; }
@@ -95,14 +33,9 @@
 <body>
 
   <div class="header">
-    <div class="balance-box">
-      Баланс:
-      <div class="balance-val"><span id="bal">100</span> ⭐</div>
-    </div>
+    <div class="balance-box">Баланс:<div class="balance-val"><span id="bal">...</span> ⭐</div></div>
     <button class="topup-btn" onclick="topup()">+ Пополнить</button>
   </div>
-
-  <div class="history" id="history"></div>
 
   <div class="game-area">
     <div class="rocket-wrapper" id="rocketWrapper">
@@ -110,151 +43,114 @@
       <div class="rocket">🚀</div>
     </div>
     <div class="multiplier" id="mult">x1.00</div>
-    <div class="status-text" id="status">Введите ставку и нажмите старт</div>
+    <div class="status-text" id="status">Загрузка сервера...</div>
   </div>
 
   <div class="controls">
     <div class="input-row">
-      <input type="number" id="bet" class="bet-input" value="10" min="10" placeholder="Ставка">
+      <input type="number" id="bet" class="bet-input" value="10" min="10">
       <button class="max-btn" onclick="setMax()">MAX</button>
     </div>
-    <button class="main-btn btn-start" id="btnStart" onclick="start()">ЗАПУСТИТЬ 🚀</button>
+    <button class="main-btn btn-start" id="btnStart" onclick="start()" disabled>ЗАПУСТИТЬ 🚀</button>
     <button class="main-btn btn-cash" id="btnCash" onclick="cashout()" disabled>ЗАБРАТЬ 💰</button>
   </div>
 
   <script>
-    // --- Безопасная инициализация Telegram ---
-    try {
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
-      }
-    } catch(e) { console.log('Не в Telegram'); }
+    const API_URL = 'https://flat-grass-7e69.ildilon99.workers.dev'; // Твоя ссылка на сервер!
+    let balance = 0;
+    let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
 
-    // --- Переменные игры ---
-    let balance = 100; // Стартовый баланс
-    let currentBet = 0;
-    let multiplier = 1.0;
-    let gameActive = false;
-    let gameTimer = null;
-    let crashPoint = 0;
-    let rocketPos = 0;
-
-    // Загрузка баланса
     try {
-      let saved = localStorage.getItem('rocket_bal');
-      if (saved) balance = parseInt(saved);
+      if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
     } catch(e) {}
-    
-    updateUI();
 
-    // --- Логика ---
-    function updateUI() {
-      document.getElementById('bal').innerText = balance;
-      try { localStorage.setItem('rocket_bal', balance); } catch(e) {}
+    // При старте игры стучимся на сервер за балансом
+    async function loadBalance() {
+      try {
+        const res = await fetch(`${API_URL}/api/balance`);
+        const data = await res.json();
+        balance = data.balance;
+        document.getElementById('bal').innerText = balance;
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('status').innerText = 'Сервер подключен!';
+      } catch(e) {
+        document.getElementById('status').innerText = 'Ошибка подключения к серверу (но играть можно)';
+        balance = 100; // Аварийный баланс, если сервер не отвечает
+        document.getElementById('bal').innerText = balance;
+        document.getElementById('btnStart').disabled = false;
+      }
     }
+    loadBalance();
 
-    function setMax() {
-      document.getElementById('bet').value = balance;
-    }
+    function setMax() { document.getElementById('bet').value = balance; }
 
-    function topup() {
-      balance += 1000;
-      updateUI();
-      document.getElementById('status').innerText = '🎁 Начислено 1000 монет!';
+    async function topup() {
+      // Отправляем запрос на сервер (пока он просто начислит 1000 тестовых)
+      // Позже мы заменим это на реальные Stars
+      try {
+        const res = await fetch(`${API_URL}/api/balance`);
+        balance += 1000;
+        document.getElementById('bal').innerText = balance;
+        document.getElementById('status').innerText = '🎁 +1000 тестовых монет!';
+      } catch(e) { alert('Ошибка пополнения'); }
     }
 
     function start() {
       if (gameActive) return;
-      
       let betVal = parseInt(document.getElementById('bet').value);
-      if (isNaN(betVal) || betVal < 10) {
-        document.getElementById('status').innerText = '❌ Мин. ставка 10';
-        return;
-      }
-      if (betVal > balance) {
-        document.getElementById('status').innerText = '❌ Недостаточно монет';
-        return;
-      }
+      if (isNaN(betVal) || betVal < 10) { document.getElementById('status').innerText = '❌ Мин. ставка 10'; return; }
+      if (betVal > balance) { document.getElementById('status').innerText = '❌ Недостаточно монет'; return; }
 
-      // Списание
-      currentBet = betVal;
-      balance -= currentBet;
-      updateUI();
+      currentBet = betVal; balance -= currentBet;
+      document.getElementById('bal').innerText = balance;
 
-      // Сброс игры
-      gameActive = true;
-      multiplier = 1.0;
-      rocketPos = 0;
-      crashPoint = generateCrashPoint();
+      gameActive = true; multiplier = 1.0; rocketPos = 0;
+      crashPoint = Math.max(1.01, (0.96 / (1 - Math.random())));
 
-      // Настройка кнопок
       document.getElementById('btnStart').disabled = true;
       document.getElementById('btnCash').disabled = false;
       document.getElementById('mult').className = 'multiplier';
       document.getElementById('mult').innerText = 'x1.00';
-      document.getElementById('status').innerText = '🚀 Ракета в полете...';
+      document.getElementById('status').innerText = 'Ракета в полете...';
       
-      // Сброс позиции ракеты
       let rw = document.getElementById('rocketWrapper');
       rw.style.transform = 'translateY(0)';
       document.getElementById('flame').style.display = 'block';
 
-      // Игровой цикл
       gameTimer = setInterval(() => {
-        // Рост множителя
         multiplier += 0.02 + (multiplier * 0.005);
         document.getElementById('mult').innerText = 'x' + multiplier.toFixed(2);
-
-        // Движение ракеты (вверх и немного вбок для реализма)
         rocketPos += 2;
         rw.style.transform = `translateY(-${Math.min(rocketPos, 200)}px)`;
-
-        // Проверка краша
-        if (multiplier >= crashPoint) {
-          crash();
-        }
+        if (multiplier >= crashPoint) crash();
       }, 100);
     }
 
     function cashout() {
       if (!gameActive) return;
-      clearInterval(gameTimer);
-      gameActive = false;
-
+      clearInterval(gameTimer); gameActive = false;
       let winAmount = Math.floor(currentBet * multiplier);
-      balance += winAmount;
-      updateUI();
-
+      balance += winAmount; document.getElementById('bal').innerText = balance;
+      
       document.getElementById('btnStart').disabled = false;
       document.getElementById('btnCash').disabled = true;
       document.getElementById('status').innerText = `✅ Забрано x${multiplier.toFixed(2)} (+${winAmount})`;
       
-      // Останавливаем визуал
       document.getElementById('flame').style.display = 'none';
       document.getElementById('rocketWrapper').style.transform = 'translateY(0)';
-      
-      addHistory(multiplier.toFixed(2) + 'x', true);
     }
 
     function crash() {
-      clearInterval(gameTimer);
-      gameActive = false;
-
+      clearInterval(gameTimer); gameActive = false;
       document.getElementById('mult').className = 'multiplier crashed';
       document.getElementById('mult').innerText = 'x' + multiplier.toFixed(2) + ' 💥';
       document.getElementById('status').innerText = `💥 Взрыв! Потеряно ${currentBet}`;
       
       document.getElementById('btnStart').disabled = false;
       document.getElementById('btnCash').disabled = true;
-      
-      // Визуал взрыва
       document.getElementById('flame').style.display = 'none';
       document.getElementById('rocketWrapper').style.transform = 'translateY(0)';
       
-      addHistory(multiplier.toFixed(2) + 'x', false);
-
-      // Возврат текста через 2 сек
       setTimeout(() => {
         if (!gameActive) {
           document.getElementById('mult').className = 'multiplier';
@@ -262,22 +158,6 @@
         }
       }, 2000);
     }
-
-    // Генератор честного краша (с преимуществом казино 4%)
-    function generateCrashPoint() {
-      let r = Math.random();
-      if (r < 0.04) return 1.00; // 4% шанс краша на старте
-      return Math.max(1.01, (0.96 / (1 - r)));
-    }
-
-    function addHistory(text, isWin) {
-      let h = document.getElementById('history');
-      let el = document.createElement('div');
-      el.className = 'h-item ' + (isWin ? 'h-win' : 'h-lose');
-      el.innerText = text;
-      h.prepend(el);
-      if (h.children.length > 8) h.lastChild.remove();
-    }
   </script>
 </body>
-</html>
+    </html>
