@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Rocket Stars</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1a1f4a 0%, #0a0e27 70%);
+      color: #fff; display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 16px; overflow: hidden;
+    }
+    .header { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .balance { font-size: 18px; background: rgba(255,255,255,0.08); padding: 8px 16px; border-radius: 20px; }
+    .balance span { color: #4ade80; font-weight: bold; }
+    .game-area {
+      flex: 1; width: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative;
+    }
+    .rocket { font-size: 70px; transition: transform 0.15s ease-out; margin-bottom: 10px; }
+    .multiplier {
+      font-size: 68px; font-weight: 800; color: #4ade80;
+      margin: 10px 0; transition: color 0.2s; text-shadow: 0 0 30px rgba(74,222,128,0.5);
+    }
+    .multiplier.crashed { color: #ef4444; text-shadow: 0 0 30px rgba(239,68,68,0.6); }
+    .status { min-height: 24px; font-size: 14px; color: #9ca3af; text-align: center; margin: 8px 0; }
+    .controls { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .bet-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
+    .bet-input {
+      padding: 12px; font-size: 18px; border-radius: 12px; border: 1px solid #333;
+      background: #1a1f3a; color: #fff; width: 110px; text-align: center; font-weight: bold;
+    }
+    .quick-bets { display: flex; gap: 6px; }
+    .quick-bets button {
+      padding: 8px 12px; font-size: 13px; border-radius: 8px; border: none;
+      background: #2a2f5a; color: #fff; cursor: pointer;
+    }
+    .btn {
+      padding: 18px; font-size: 20px; font-weight: bold; border: none;
+      border-radius: 14px; cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+      width: 100%;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; }
+    .btn-start { background: linear-gradient(135deg, #4ade80, #22c55e); color: #0a0e27; }
+    .btn-cashout { background: linear-gradient(135deg, #facc15, #eab308); color: #0a0e27; }
+    .btn-buy { background: linear-gradient(135deg, #38bdf8, #0ea5e9); color: #0a0e27; font-size: 16px; padding: 14px; }
+    .stars { position: absolute; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+    .star { position: absolute; background: #fff; border-radius: 50%; opacity: 0.6; animation: twinkle 2s infinite; }
+    @keyframes twinkle { 0%,100% { opacity: 0.3; } 50% { opacity: 0.9; } }
+  </style>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+  
+  <div class="header">
+    <div class="balance">💰 <span id="balance">100</span></div>
+    <button class="btn-buy" style="width:auto;padding:8px 14px;font-size:14px;" onclick="buyCoins()">⭐ Пополнить</button>
+  </div>
+
+  <div class="game-area">
+    <div class="rocket" id="rocket">🚀</div>
+    <div class="multiplier" id="multiplier">x1.00</div>
+    <div class="status" id="status">Введите ставку и запускайте!</div>
+  </div>
+
+  <div class="controls">
+    <div class="bet-row">
+      <input class="bet-input" id="betAmount" type="number" value="10" min="10">
+      <div class="quick-bets">
+        <button onclick="setBet(10)">10</button>
+        <button onclick="setBet(50)">50</button>
+        <button onclick="setBet(100)">100</button>
+        <button onclick="setBet('all')">MAX</button>
+      </div>
+    </div>
+    <button class="btn btn-start" id="startBtn" onclick="startGame()">🚀 Запустить</button>
+    <button class="btn btn-cashout" id="cashoutBtn" onclick="cashout()" disabled>💰 Забрать</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#0a0e27'); }
+
+    // Звёзды на фоне
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 100 + '%';
+      s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+      s.style.animationDelay = Math.random() * 2 + 's';
+      starsContainer.appendChild(s);
+    }
+
+    let balance = parseInt(localStorage.getItem('rs_balance') || '100');
+    let currentBet = 0;
+    let multiplier = 1.0;
+    let gameActive = false;
+    let gameInterval = null;
+    let crashPoint = 0;
+
+    updateBalance();
+
+    function updateBalance() {
+      document.getElementById('balance').textContent = balance;
+      localStorage.setItem('rs_balance', balance);
+    }
+
+    function setBet(val) {
+      document.getElementById('betAmount').value = val === 'all' ? balance : val;
+    }
+
+    function startGame() {
+      if (gameActive) return;
+      const bet = parseInt(document.getElementById('betAmount').value) || 0;
+      if (bet < 10) { showStatus('Минимальная ставка — 10'); return; }
+      if (bet > balance) { showStatus('❌ Недостаточно монет'); return; }
+
+      balance -= bet;
+      currentBet = bet;
+      updateBalance();
+
+      gameActive = true;
+      multiplier = 1.0;
+      crashPoint = generateCrashPoint();
+
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('cashoutBtn').disabled = false;
+      document.getElementById('multiplier').classList.remove('crashed');
+      document.getElementById('multiplier').textContent = 'x1.00';
+      showStatus('🚀 Ракета в полёте!');
+
+      gameInterval = setInterval(() => {
+        multiplier += 0.02 + multiplier * 0.004;
+        document.getElementById('multiplier').textContent = 'x' + multiplier.toFixed(2);
+        const rocket = document.getElementById('rocket');
+        rocket.style.transform = `translateY(-${Math.min(multiplier * 4, 120)}px) rotate(-45deg)`;
+        if (multiplier >= crashPoint) crash();
+      }, 100);
+    }
+
+    function cashout() {
+      if (!gameActive) return;
+      clearInterval(gameInterval);
+      const winnings = Math.floor(currentBet * multiplier);
+      balance += winnings;
+      updateBalance();
+      gameActive = false;
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('cashoutBtn').disabled = true;
+      document.getElementById('rocket').style.transform = 'translateY(0) rotate(0)';
+      showStatus(`✅ Забрали x${multiplier.toFixed(2)} → +${winnings} монет`);
+    }
+
+    function crash() {
+      clearInterval(gameInterval);
+      gameActive = false;
+      document.getElementById('multiplier').classList.add('crashed');
+      document.getElementById('multiplier').textContent = 'x' + multiplier.toFixed(2) + ' 💥';
+      document.getElementById('startBtn').disabled = false;
+      document.getElementById('cashoutBtn').disabled = true;
+      document.getElementById('rocket').style.transform = 'translateY(0) rotate(0)';
+      showStatus(`💥 БУМ! Потеряно ${currentBet} монет`);
+      setTimeout(() => {
+        document.getElementById('multiplier').textContent = 'x1.00';
+        document.getElementById('multiplier').classList.remove('crashed');
+      }, 2500);
+    }
+
+    function generateCrashPoint() {
+      if (Math.random() < 0.03) return 1.0;
+      const r = Math.random();
+      return Math.max(1.01, 0.97 / (1 - r));
+    }
+
+    function showStatus(text) {
+      document.getElementById('status').textContent = text;
+    }
+
+    function buyCoins() {
+      // Заглушка — позже подключим Stars
+      showStatus('⭐ Пополнение скоро появится!');
+    }
+  </script>
+</body>
+</html>
