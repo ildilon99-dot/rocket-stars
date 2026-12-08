@@ -20,9 +20,9 @@
 
     .page { flex: 1; display: none; flex-direction: column; padding: 15px; overflow-y: auto; }
     .page.active { display: flex; animation: fadeIn 0.3s; }
-
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
+    /* Ракетка */
     .game-area { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .rocket-wrapper { position: absolute; bottom: 20%; transition: transform 0.1s linear; display: flex; flex-direction: column; align-items: center; }
     .rocket { font-size: 80px; line-height: 1; }
@@ -41,8 +41,10 @@
     .btn-cash { background: linear-gradient(135deg, #facc15, #eab308); }
     .main-btn:disabled { opacity: 0.3; }
 
-    .case-item { background: #1a1f3a; border-radius: 15px; padding: 20px; text-align: center; border: 2px solid #333; cursor: pointer; }
-    .case-img { font-size: 80px; margin-bottom: 10px; }
+    /* Кейсы */
+    .case-item { background: #1a1f3a; border-radius: 15px; padding: 20px; text-align: center; border: 2px solid #333; cursor: pointer; transition: transform 0.2s; }
+    .case-item:active { transform: scale(0.98); }
+    .case-img { width: 100%; max-height: 200px; object-fit: contain; margin-bottom: 15px; border-radius: 15px; }
     .case-title { font-size: 20px; font-weight: bold; margin-bottom: 5px; }
     .case-price { font-size: 16px; color: #facc15; }
 
@@ -57,6 +59,7 @@
     .prize-price { font-size: 12px; color: #facc15; font-weight: bold; }
     .btn-open-case { width: 100%; padding: 20px; background: #4ade80; color: #0a0e27; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: auto; }
 
+    /* Инвентарь */
     .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .inv-item { background: #1a1f3a; border-radius: 15px; padding: 15px; text-align: center; border: 1px solid #333; display: flex; flex-direction: column; align-items: center; }
     .inv-img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px; font-size: 50px; display: flex; align-items: center; justify-content: center; border-radius: 10px; overflow: hidden; }
@@ -66,6 +69,7 @@
     .btn-sell { background: #facc15; color: #0a0e27; border: none; padding: 8px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
     .btn-withdraw { background: #333; color: #fff; border: none; padding: 8px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
     
+    /* Рулетка */
     .roulette-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); justify-content: center; align-items: center; flex-direction: column; z-index: 200; }
     .roulette-box { width: 80%; max-width: 300px; height: 100px; background: #1a1f3a; border-radius: 10px; overflow: hidden; position: relative; border: 2px solid #facc15; }
     .roulette-track { display: flex; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); height: 100%; align-items: center; }
@@ -108,7 +112,8 @@
 
   <div id="page-cases" class="page">
     <div class="case-item" onclick="openCaseInfo()">
-      <div class="case-img">🎁</div>
+      <!-- ТУТ КАРТИНКА КЕЙСА -->
+      <img src="IMG_20261208_193930_799.jpg" class="case-img" onerror="this.src='https://via.placeholder.com/200x200/1a1f3a/ffffff?text=CASE'">
       <div class="case-title">Стартовый кейс</div>
       <div class="case-price">Цена: 10 ⭐</div>
     </div>
@@ -156,7 +161,10 @@
     let usedCodes = [];
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     
+    // НАЗВАНИЯ КАРТИНОК, КОТОРЫЕ ТЫ ЗАГРУЗИЛ
     const ICE_CREAM_IMG = "Screenshot_2026-12-08-18-56-01-742_org.telegram.messenger-edit.jpg";
+    const BEAR_IMG = "Screenshot_2026-12-08-19-42-24-568_org.telegram.messenger-edit.jpg";
+    const HEART_IMG = "Screenshot_2026-12-08-19-41-52-383_org.telegram.messenger-edit.jpg";
 
     const CASE_PRIZES = [
       { name: "Ice Cream", emoji: "🍦", price: 460, img: ICE_CREAM_IMG },
@@ -169,19 +177,21 @@
       { name: "Ring", emoji: "💍", price: 411, img: "" },
       { name: "Flower", emoji: "🌸", price: 381, img: "" },
       { name: "Turtle", emoji: "🐢", price: 389, img: "" },
-      { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" }, 
-      { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" }, 
+      
+      // Обычные подарки (с картинками)
+      { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: BEAR_IMG }, 
+      { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" },
+      { name: "Сердечко (обычное)", emoji: "💖", price: 25, img: HEART_IMG }, 
+
+      // Звезды
       { name: "Звезды (1-5)", emoji: "⭐", price: 0, img: "" }
     ];
 
-    // --- СОХРАНЕНИЕ (LOCALSTORAGE + CLOUDSTORAGE) ---
     function saveData() {
-      // Всегда сохраняем локально
       localStorage.setItem('rocket_balance', balance.toString());
       localStorage.setItem('rocket_inventory', JSON.stringify(inventory));
       localStorage.setItem('rocket_used_codes', JSON.stringify(usedCodes));
 
-      // И в облако Telegram
       if (tg && tg.CloudStorage) {
         tg.CloudStorage.setItem('rocket_balance', balance.toString());
         tg.CloudStorage.setItem('rocket_inventory', JSON.stringify(inventory));
@@ -190,7 +200,6 @@
     }
 
     async function loadData() {
-      // Сначала грузим из LocalStorage
       let localBal = localStorage.getItem('rocket_balance');
       let localInv = localStorage.getItem('rocket_inventory');
       let localCodes = localStorage.getItem('rocket_used_codes');
@@ -202,22 +211,15 @@
       updateUI();
       renderInventory();
 
-      // Затем синхронизируем с облаком (если там есть данные, они приоритетнее)
       if (tg && tg.CloudStorage) {
         tg.CloudStorage.getItem('rocket_balance', (err, val) => {
-          if (val && parseInt(val) > balance) {
-            balance = parseInt(val);
-            updateUI();
-          }
+          if (val && parseInt(val) > balance) { balance = parseInt(val); updateUI(); }
         });
         tg.CloudStorage.getItem('rocket_inventory', (err, inv) => {
           if (inv) { 
             try { 
               let cloudInv = JSON.parse(inv);
-              if (cloudInv.length > inventory.length) {
-                inventory = cloudInv; 
-                renderInventory();
-              }
+              if (cloudInv.length > inventory.length) { inventory = cloudInv; renderInventory(); }
             } catch(e) {} 
           }
         });
@@ -225,12 +227,8 @@
           if (codes) { 
             try { 
               let cloudCodes = JSON.parse(codes);
-              // Объединяем коды (чтобы не потерять ни один)
               let merged = [...new Set([...usedCodes, ...cloudCodes])];
-              if (merged.length > usedCodes.length) {
-                usedCodes = merged;
-                saveData(); // Сохраняем объединенный список
-              }
+              if (merged.length > usedCodes.length) { usedCodes = merged; saveData(); }
             } catch(e) {} 
           }
         });
@@ -257,12 +255,7 @@
       let code = document.getElementById('promoInput').value.toUpperCase().trim();
       if (!code) return;
       
-      // Проверяем коды
-      if (usedCodes.includes(code)) { 
-        alert("❌ Вы уже использовали этот код!"); 
-        document.getElementById('promoModal').style.display = 'none'; 
-        return; 
-      }
+      if (usedCodes.includes(code)) { alert("❌ Вы уже использовали этот код!"); document.getElementById('promoModal').style.display = 'none'; return; }
 
       let userId = null;
       try { if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) userId = tg.initDataUnsafe.user.id; } catch(e) {}
@@ -277,7 +270,7 @@
 
       if (success) {
         balance += earned;
-        usedCodes.push(code); // Добавляем в список использованных
+        usedCodes.push(code);
         updateUI();
         alert(`✅ Успех! Вы получили ${earned} монет!`);
       } else {
@@ -381,11 +374,14 @@
         currentPrize = { name: "Звезды", emoji: "⭐", price: stars, img: "" };
       } 
       else if (rand < 99) {
-        let isBear = Math.random() < 0.5;
-        if (isBear) {
-          currentPrize = { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" };
-        } else {
+        // 10% - Обычные подарки
+        let r = Math.random();
+        if (r < 0.33) {
+          currentPrize = { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: BEAR_IMG };
+        } else if (r < 0.66) {
           currentPrize = { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" };
+        } else {
+          currentPrize = { name: "Сердечко (обычное)", emoji: "💖", price: 25, img: HEART_IMG };
         }
       } 
       else {
