@@ -160,10 +160,10 @@
     let usedCodes = [];
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     
-    // ВСТАВЬ СЮДА ПОЛНЫЕ НАЗВАНИЯ ФАЙЛОВ (с расширением .jpg или .png)
+    // ПОЛНЫЕ НАЗВАНИЯ ФАЙЛОВ
     const ICE_CREAM_IMG = "Screenshot_2026-12-08-18-56-01-742_org.telegram.messenger-edit.jpg";
-    const BEAR_IMG = "1000063689-no-bg-preview..."; // <-- Замени на полное имя файла с GitHub
-    const HEART_IMG = "1000063684-no-bg-preview..."; // <-- Замени на полное имя файла с GitHub
+    const BEAR_IMG = "1000063689-no-bg-preview (carve.photos).png";
+    const HEART_IMG = "1000063684-no-bg-preview (carve.photos).png";
 
     const CASE_PRIZES = [
       { name: "Ice Cream", emoji: "🍦", price: 460, img: ICE_CREAM_IMG },
@@ -177,10 +177,10 @@
       { name: "Flower", emoji: "🌸", price: 381, img: "" },
       { name: "Turtle", emoji: "🐢", price: 389, img: "" },
       
-      // Обычные подарки (с картинками)
+      // Обычные подарки
       { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: BEAR_IMG }, 
       { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" },
-      { name: "Сердечко (обычное)", emoji: "💖", price: 15, img: HEART_IMG }, // Цена 15
+      { name: "Сердечко (обычное)", emoji: "💖", price: 15, img: HEART_IMG }, // Цена исправлена на 15
 
       { name: "Звезды (1-5)", emoji: "⭐", price: 0, img: "" }
     ];
@@ -259,7 +259,6 @@
         return; 
       }
 
-      // ЖЕСТКАЯ ПРОВЕРКА НА АДМИНА
       let userId = null;
       try { 
         if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
