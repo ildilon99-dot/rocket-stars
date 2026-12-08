@@ -9,9 +9,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: sans-serif; }
     body { background: radial-gradient(circle at 50% 0%, #1e264f 0%, #0a0e27 80%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     .header { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .balance-box { font-size: 14px; color: #9ca3af; display: flex; align-items: center; gap: 8px; }
+    .balance-box { font-size: 14px; color: #9ca3af; }
     .balance-val { font-size: 22px; font-weight: bold; color: #facc15; }
-    .icon-btn { background: #2a2f5a; border: none; color: #fff; font-size: 20px; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .header-btns { display: flex; gap: 8px; }
+    .topup-btn { background: #38bdf8; color: #0a0e27; border: none; padding: 8px 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 12px; }
+    .promo-btn { background: #facc15; color: #0a0e27; border: none; padding: 8px 12px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
     .game-area { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
     .rocket-wrapper { position: absolute; bottom: 20%; transition: transform 0.1s linear; display: flex; flex-direction: column; align-items: center; }
     .rocket { font-size: 80px; line-height: 1; }
@@ -29,9 +31,9 @@
     .btn-cash { background: linear-gradient(135deg, #facc15, #eab308); box-shadow: 0 5px 15px rgba(234, 179, 8, 0.4); }
     .main-btn:disabled { opacity: 0.3; box-shadow: none; }
     
-    /* Стили для модального окна промокода */
+    /* Модальное окно */
     .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 100; }
-    .modal-content { background: #1a1f3a; padding: 20px; border-radius: 20px; width: 80%; max-width: 300px; text-align: center; }
+    .modal-content { background: #1a1f3a; padding: 20px; border-radius: 20px; width: 80%; max-width: 300px; text-align: center; border: 1px solid #333; }
     .modal-input { width: 100%; padding: 12px; font-size: 18px; border-radius: 10px; border: 1px solid #333; background: #0a0e27; color: #fff; text-align: center; text-transform: uppercase; margin: 15px 0; outline: none; }
     .modal-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #4ade80; color: #0a0e27; font-weight: bold; font-size: 16px; cursor: pointer; }
   </style>
@@ -39,11 +41,11 @@
 <body>
 
   <div class="header">
-    <div class="balance-box">
-      Баланс: <span class="balance-val" id="bal">...</span> ⭐
-      <button class="icon-btn" onclick="openPromoModal()">🎁</button>
+    <div class="balance-box">Баланс:<div class="balance-val"><span id="bal">...</span> ⭐</div></div>
+    <div class="header-btns">
+      <button class="promo-btn" onclick="openPromoModal()">🎁 Промокод</button>
+      <button class="topup-btn" onclick="topup()">+ Пополнить</button>
     </div>
-    <button class="topup-btn" style="background:#38bdf8; padding:8px 12px; border-radius:10px; border:none; font-weight:bold;" onclick="topup()">+ Пополнить</button>
   </div>
 
   <div class="game-area">
@@ -64,13 +66,13 @@
     <button class="main-btn btn-cash" id="btnCash" onclick="cashout()" disabled>ЗАБРАТЬ 💰</button>
   </div>
 
-  <!-- Модальное окно для промокода -->
+  <!-- Окно промокода -->
   <div class="modal" id="promoModal">
     <div class="modal-content">
-      <h3>Введите промокод</h3>
+      <h3 style="margin-bottom:10px;">Введите промокод</h3>
       <input type="text" id="promoInput" class="modal-input" placeholder="КОД">
       <button class="modal-btn" onclick="activatePromo()">Активировать</button>
-      <button style="background:none; border:none; color:#9ca3af; margin-top:10px; cursor:pointer;" onclick="closePromoModal()">Отмена</button>
+      <button style="background:none; border:none; color:#9ca3af; margin-top:15px; cursor:pointer;" onclick="closePromoModal()">Отмена</button>
     </div>
   </div>
 
@@ -128,7 +130,7 @@
         
         if (data.success) {
           alert(data.msg);
-          loadBalance(); // Обновляем баланс после активации
+          loadBalance();
         } else {
           alert("❌ " + data.msg);
         }
@@ -139,7 +141,7 @@
     }
 
     function setMax() { document.getElementById('bet').value = balance; }
-    function topup() { if (window.Telegram) { window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot"); window.Telegram.WebApp.close(); } }
+    function topup() { if (window.Telegram) { window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot?start=topup"); window.Telegram.WebApp.close(); } }
 
     async function start() {
       if (gameActive) return;
@@ -238,4 +240,4 @@
     }
   </script>
 </body>
-</html>
+        </html>
