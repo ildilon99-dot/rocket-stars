@@ -56,14 +56,14 @@
   </div>
 
   <script>
-    // Ссылка на твой сервер
+    // ТВОЙ СЕРВЕР
     const API_URL = 'https://rocket-bot-eu8z.onrender.com/api';
     
     let balance = 0;
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     let userId = null;
 
-    // Получаем данные от Telegram
+    // Получаем ID из Telegram
     try {
       if (window.Telegram && window.Telegram.WebApp) {
         window.Telegram.WebApp.ready();
@@ -76,7 +76,7 @@
 
     if (!userId) userId = 123456789;
 
-    // Загрузка баланса
+    // Функция загрузки баланса
     async function loadBalance() {
       if (!userId) return;
       try {
@@ -92,10 +92,10 @@
         document.getElementById('status').innerText = 'Готов к игре!';
       } catch(e) {
         document.getElementById('status').innerText = '⏳ Загрузка...';
-        setTimeout(loadBalance, 2000); // Пытаемся снова через 2 сек
+        setTimeout(loadBalance, 2000); // Если сервер спит, пробуем еще раз
       }
     }
-    loadBalance();
+    loadBalance(); // Запускаем при входе
 
     function setMax() { document.getElementById('bet').value = balance; }
 
@@ -179,8 +179,8 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ action: 'win_bet', user_id: userId, win: winAmount })
         });
-        loadBalance();
-      } catch (e) { console.log("Ошибка сохранения выигрыша"); }
+        loadBalance(); // Обновляем баланс после выигрыша
+      } catch (e) { console.log("Ошибка сохранения"); }
     }
 
     function crash() {
