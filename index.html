@@ -54,7 +54,7 @@
     .prizes-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
     .prize-card { background: #1a1f3a; padding: 10px; border-radius: 10px; text-align: center; border: 1px solid #333; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .prize-img { width: 60px; height: 60px; object-fit: contain; margin-bottom: 5px; font-size: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; overflow: hidden; }
-    .prize-img img { width: 100%; height: 100%; object-fit: contain; } /* Изменил на contain, чтобы было без фона */
+    .prize-img img { width: 100%; height: 100%; object-fit: contain; }
     .prize-name { font-size: 10px; color: #9ca3af; }
     .prize-price { font-size: 12px; color: #facc15; font-weight: bold; }
     .btn-open-case { width: 100%; padding: 20px; background: #4ade80; color: #0a0e27; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: auto; }
@@ -112,7 +112,6 @@
 
   <div id="page-cases" class="page">
     <div class="case-item" onclick="openCaseInfo()">
-      <!-- ТУТ ТВОЯ КАРТИНКА КЕЙСА -->
       <img src="IMG_20261208_193930_799.jpg" class="case-img" onerror="this.src='https://via.placeholder.com/200x200/1a1f3a/ffffff?text=CASE'">
       <div class="case-title">Стартовый кейс</div>
       <div class="case-price">Цена: 10 ⭐</div>
@@ -161,10 +160,10 @@
     let usedCodes = [];
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     
-    // НАЗВАНИЯ КАРТИНОК (ОБНОВЛЕНЫ)
+    // ВСТАВЬ СЮДА ПОЛНЫЕ НАЗВАНИЯ ФАЙЛОВ (с расширением .jpg или .png)
     const ICE_CREAM_IMG = "Screenshot_2026-12-08-18-56-01-742_org.telegram.messenger-edit.jpg";
-    const BEAR_IMG = "1000063689-no-bg-preview..."; // Замени на полное имя файла с GitHub
-    const HEART_IMG = "1000063684-no-bg-preview..."; // Замени на полное имя файла с GitHub
+    const BEAR_IMG = "1000063689-no-bg-preview..."; // <-- Замени на полное имя файла с GitHub
+    const HEART_IMG = "1000063684-no-bg-preview..."; // <-- Замени на полное имя файла с GitHub
 
     const CASE_PRIZES = [
       { name: "Ice Cream", emoji: "🍦", price: 460, img: ICE_CREAM_IMG },
@@ -178,10 +177,10 @@
       { name: "Flower", emoji: "🌸", price: 381, img: "" },
       { name: "Turtle", emoji: "🐢", price: 389, img: "" },
       
-      // Обычные подарки (с новыми картинками)
+      // Обычные подарки (с картинками)
       { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: BEAR_IMG }, 
       { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" },
-      { name: "Сердечко (обычное)", emoji: "💖", price: 25, img: HEART_IMG }, 
+      { name: "Сердечко (обычное)", emoji: "💖", price: 15, img: HEART_IMG }, // Цена 15
 
       { name: "Звезды (1-5)", emoji: "⭐", price: 0, img: "" }
     ];
@@ -397,7 +396,7 @@
         } else if (r < 0.66) {
           currentPrize = { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" };
         } else {
-          currentPrize = { name: "Сердечко (обычное)", emoji: "💖", price: 25, img: HEART_IMG };
+          currentPrize = { name: "Сердечко (обычное)", emoji: "💖", price: 15, img: HEART_IMG };
         }
       } 
       else {
