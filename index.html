@@ -77,32 +77,36 @@
 
   <script>
     let balance = 0;
+    let usedCodes = []; // Массив для хранения использованных кодов
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
 
-    // Инициализация Telegram Web App
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    // Функция сохранения баланса в облако Telegram
-    function saveBalance() {
+    // Сохранение баланса и истории кодов в облако Telegram
+    function saveData() {
       if (tg && tg.CloudStorage) {
         tg.CloudStorage.setItem('rocket_balance', balance.toString());
+        tg.CloudStorage.setItem('rocket_used_codes', JSON.stringify(usedCodes));
       }
     }
 
-    // Загрузка баланса
-    async function loadBalance() {
+    // Загрузка данных
+    async function loadData() {
       if (tg && tg.CloudStorage) {
-        tg.CloudStorage.getItem('rocket_balance', (err, value) => {
-          if (value) {
-            balance = parseInt(value);
-          } else {
-            balance = 100; // Если нет сохранения, даем 100
-          }
+        // Загружаем баланс
+        tg.CloudStorage.getItem('rocket_balance', (err, val) => {
+          if (val) balance = parseInt(val); else balance = 0;
           updateUI();
         });
+        // Загружаем историю кодов
+        tg.CloudStorage.getItem('rocket_used_codes', (err, codes) => {
+          if (codes) {
+            try { usedCodes = JSON.parse(codes); } catch(e) { usedCodes = []; }
+          }
+        });
       } else {
-        balance = 100; // Если открыто в браузере
+        balance = 0;
         updateUI();
       }
     }
@@ -111,10 +115,10 @@
       document.getElementById('bal').innerText = balance;
       document.getElementById('btnStart').disabled = false;
       document.getElementById('status').innerText = 'Готов к игре!';
-      saveBalance();
+      saveData();
     }
 
-    loadBalance();
+    loadData();
 
     function openPromoModal() { document.getElementById('promoModal').style.display = 'flex'; }
     function closePromoModal() { document.getElementById('promoModal').style.display = 'none'; }
@@ -123,6 +127,13 @@
       let code = document.getElementById('promoInput').value.toUpperCase().trim();
       if (!code) return;
 
+      // Проверка на использование
+      if (usedCodes.includes(code)) {
+        alert("❌ Вы уже использовали этот промокод!");
+        closePromoModal();
+        return;
+      }
+
       let userId = null;
       try {
         if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
@@ -130,31 +141,34 @@
         }
       } catch(e) {}
 
-      // СЕКРЕТНЫЙ КОД ДЛЯ АДМИНА (только для твоего ID)
+      let success = false;
+      let earned = 0;
+
+      // Админский код
       if (code === "ADMIN") {
         if (userId === 5729062630) {
-          balance += 100000;
-          updateUI();
-          alert("✅ Админ-код активирован! +100 000 монет.");
-        } else {
-          alert("❌ Такого промокода не существует.");
+          earned = 100000;
+          success = true;
         }
-        closePromoModal();
-        return;
+      } 
+      // Обычные коды
+      else {
+        const PUBLIC_PROMOS = {
+          "ROCKET": 10,
+          "BONUS": 100,
+          "START": 50
+        };
+        if (PUBLIC_PROMOS[code]) {
+          earned = PUBLIC_PROMOS[code];
+          success = true;
+        }
       }
 
-      // ОБЫЧНЫЕ ПРОМОКОДЫ (для всех)
-      const PUBLIC_PROMOS = {
-        "ROCKET": 10,
-        "BONUS": 100,
-        "START": 50
-      };
-
-      if (PUBLIC_PROMOS[code]) {
-        let amount = PUBLIC_PROMOS[code];
-        balance += amount;
+      if (success) {
+        balance += earned;
+        usedCodes.push(code); // Запоминаем код
         updateUI();
-        alert(`✅ Успех! Вы получили ${amount} монет!`);
+        alert(`✅ Успех! Вы получили ${earned} монет!`);
       } else {
         alert("❌ Такого промокода не существует.");
       }
