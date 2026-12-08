@@ -156,10 +156,8 @@
     let usedCodes = [];
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     
-    // Название файла, который ты загрузил
     const ICE_CREAM_IMG = "Screenshot_2026-12-08-18-56-01-742_org.telegram.messenger-edit.jpg";
 
-    // Призы (10 NFT + 2 обычных + звезды)
     const CASE_PRIZES = [
       { name: "Ice Cream", emoji: "🍦", price: 460, img: ICE_CREAM_IMG },
       { name: "Snowman", emoji: "☃️", price: 463, img: "" },
@@ -171,16 +169,19 @@
       { name: "Ring", emoji: "💍", price: 411, img: "" },
       { name: "Flower", emoji: "🌸", price: 381, img: "" },
       { name: "Turtle", emoji: "🐢", price: 389, img: "" },
-      
-      // Обычные подарки
       { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" }, 
       { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" }, 
-
-      // Звезды
       { name: "Звезды (1-5)", emoji: "⭐", price: 0, img: "" }
     ];
 
+    // --- СОХРАНЕНИЕ (LOCALSTORAGE + CLOUDSTORAGE) ---
     function saveData() {
+      // Всегда сохраняем локально
+      localStorage.setItem('rocket_balance', balance.toString());
+      localStorage.setItem('rocket_inventory', JSON.stringify(inventory));
+      localStorage.setItem('rocket_used_codes', JSON.stringify(usedCodes));
+
+      // И в облако Telegram
       if (tg && tg.CloudStorage) {
         tg.CloudStorage.setItem('rocket_balance', balance.toString());
         tg.CloudStorage.setItem('rocket_inventory', JSON.stringify(inventory));
@@ -189,19 +190,50 @@
     }
 
     async function loadData() {
+      // Сначала грузим из LocalStorage
+      let localBal = localStorage.getItem('rocket_balance');
+      let localInv = localStorage.getItem('rocket_inventory');
+      let localCodes = localStorage.getItem('rocket_used_codes');
+
+      if (localBal) balance = parseInt(localBal); else balance = 0;
+      if (localInv) { try { inventory = JSON.parse(localInv); } catch(e) {} }
+      if (localCodes) { try { usedCodes = JSON.parse(localCodes); } catch(e) {} }
+
+      updateUI();
+      renderInventory();
+
+      // Затем синхронизируем с облаком (если там есть данные, они приоритетнее)
       if (tg && tg.CloudStorage) {
         tg.CloudStorage.getItem('rocket_balance', (err, val) => {
-          if (val) balance = parseInt(val); else balance = 0;
-          updateUI();
+          if (val && parseInt(val) > balance) {
+            balance = parseInt(val);
+            updateUI();
+          }
         });
         tg.CloudStorage.getItem('rocket_inventory', (err, inv) => {
-          if (inv) { try { inventory = JSON.parse(inv); } catch(e) {} renderInventory(); }
+          if (inv) { 
+            try { 
+              let cloudInv = JSON.parse(inv);
+              if (cloudInv.length > inventory.length) {
+                inventory = cloudInv; 
+                renderInventory();
+              }
+            } catch(e) {} 
+          }
         });
         tg.CloudStorage.getItem('rocket_used_codes', (err, codes) => {
-          if (codes) { try { usedCodes = JSON.parse(codes); } catch(e) {} }
+          if (codes) { 
+            try { 
+              let cloudCodes = JSON.parse(codes);
+              // Объединяем коды (чтобы не потерять ни один)
+              let merged = [...new Set([...usedCodes, ...cloudCodes])];
+              if (merged.length > usedCodes.length) {
+                usedCodes = merged;
+                saveData(); // Сохраняем объединенный список
+              }
+            } catch(e) {} 
+          }
         });
-      } else {
-        balance = 0; updateUI();
       }
     }
 
@@ -224,7 +256,13 @@
     function activatePromo() {
       let code = document.getElementById('promoInput').value.toUpperCase().trim();
       if (!code) return;
-      if (usedCodes.includes(code)) { alert("❌ Вы уже использовали этот код!"); document.getElementById('promoModal').style.display = 'none'; return; }
+      
+      // Проверяем коды
+      if (usedCodes.includes(code)) { 
+        alert("❌ Вы уже использовали этот код!"); 
+        document.getElementById('promoModal').style.display = 'none'; 
+        return; 
+      }
 
       let userId = null;
       try { if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) userId = tg.initDataUnsafe.user.id; } catch(e) {}
@@ -239,7 +277,7 @@
 
       if (success) {
         balance += earned;
-        usedCodes.push(code);
+        usedCodes.push(code); // Добавляем в список использованных
         updateUI();
         alert(`✅ Успех! Вы получили ${earned} монет!`);
       } else {
@@ -336,17 +374,14 @@
       balance -= 10; updateUI();
       closeCaseInfo();
 
-      // --- НОВАЯ ЛОГИКА ШАНСОВ ---
-      let rand = Math.random() * 100; // от 0 до 100
+      let rand = Math.random() * 100;
       
       if (rand < 89) {
-        // 89% - Звезды (1-5)
         let stars = Math.floor(Math.random() * 5) + 1;
         currentPrize = { name: "Звезды", emoji: "⭐", price: stars, img: "" };
       } 
       else if (rand < 99) {
-        // 10% - Обычные подарки (Мишка или Роза)
-        let isBear = Math.random() < 0.5; // 50 на 50 внутри 10%
+        let isBear = Math.random() < 0.5;
         if (isBear) {
           currentPrize = { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" };
         } else {
@@ -354,8 +389,7 @@
         }
       } 
       else {
-        // 1% - NFT (Случайный из списка 10 NFT)
-        let nftList = CASE_PRIZES.slice(0, 10); // Берем только первые 10 (это NFT)
+        let nftList = CASE_PRIZES.slice(0, 10);
         currentPrize = nftList[Math.floor(Math.random() * nftList.length)];
       }
 
