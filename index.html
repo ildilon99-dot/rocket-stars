@@ -56,8 +56,8 @@
   </div>
 
   <script>
-    // ССЫЛКА НА ТВОЙ СЕРВЕР (убедись, что она совпадает с той, что на Render)
-    const API_URL = 'https://rocket-bot-eu8z.onrender.com/api';
+    // ТВОЯ ССЫЛКА НА СЕРВЕР
+    const API_URL = 'https://rocket-bot-1-azwy.onrender.com/api';
     
     let balance = 0;
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
@@ -75,7 +75,6 @@
 
     if (!userId) userId = 123456789;
 
-    // Загружаем баланс с сервера
     async function loadBalance() {
       try {
         const res = await fetch(`${API_URL}`, {
@@ -101,8 +100,6 @@
       if (window.Telegram && window.Telegram.WebApp) {
         window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot?start=topup");
         window.Telegram.WebApp.close();
-      } else {
-        alert("Откройте игру через Telegram!");
       }
     }
 
@@ -179,7 +176,7 @@
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({ action: 'win_bet', user_id: userId, win: winAmount })
         });
-        loadBalance(); // Обновляем баланс с сервера после выигрыша
+        loadBalance();
       } catch (e) { console.log("Ошибка сохранения"); }
     }
 
