@@ -56,13 +56,14 @@
   </div>
 
   <script>
-    // Ссылка на сервер с /api
+    // Ссылка на твой сервер
     const API_URL = 'https://rocket-bot-eu8z.onrender.com/api';
     
     let balance = 0;
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     let userId = null;
 
+    // Получаем данные от Telegram
     try {
       if (window.Telegram && window.Telegram.WebApp) {
         window.Telegram.WebApp.ready();
@@ -75,6 +76,7 @@
 
     if (!userId) userId = 123456789;
 
+    // Загрузка баланса
     async function loadBalance() {
       if (!userId) return;
       try {
@@ -89,9 +91,8 @@
         document.getElementById('btnStart').disabled = false;
         document.getElementById('status').innerText = 'Готов к игре!';
       } catch(e) {
-        // Тихо ждем и пробуем снова, не показывая ошибок
         document.getElementById('status').innerText = '⏳ Загрузка...';
-        setTimeout(loadBalance, 2000);
+        setTimeout(loadBalance, 2000); // Пытаемся снова через 2 сек
       }
     }
     loadBalance();
@@ -100,7 +101,6 @@
 
     function topup() {
       if (window.Telegram && window.Telegram.WebApp) {
-        // Перекидываем в чат бота со специальной меткой topup
         window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot?start=topup");
         window.Telegram.WebApp.close();
       } else {
