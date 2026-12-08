@@ -159,7 +159,7 @@
     // Название файла, который ты загрузил
     const ICE_CREAM_IMG = "Screenshot_2026-12-08-18-56-01-742_org.telegram.messenger-edit.jpg";
 
-    // Призы
+    // Призы (10 NFT + 2 обычных + звезды)
     const CASE_PRIZES = [
       { name: "Ice Cream", emoji: "🍦", price: 460, img: ICE_CREAM_IMG },
       { name: "Snowman", emoji: "☃️", price: 463, img: "" },
@@ -171,7 +171,12 @@
       { name: "Ring", emoji: "💍", price: 411, img: "" },
       { name: "Flower", emoji: "🌸", price: 381, img: "" },
       { name: "Turtle", emoji: "🐢", price: 389, img: "" },
-      { name: "Обычный мишка", emoji: "🧸", price: 25, img: "" },
+      
+      // Обычные подарки
+      { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" }, 
+      { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" }, 
+
+      // Звезды
       { name: "Звезды (1-5)", emoji: "⭐", price: 0, img: "" }
     ];
 
@@ -331,22 +336,27 @@
       balance -= 10; updateUI();
       closeCaseInfo();
 
-      let rand = Math.random();
-      let cumulative = 0;
+      // --- НОВАЯ ЛОГИКА ШАНСОВ ---
+      let rand = Math.random() * 100; // от 0 до 100
       
-      for (let prize of CASE_PRIZES) {
-        if (prize.name === "Звезды (1-5)") {
-          if (rand < 0.96) { currentPrize = prize; break; }
-        } else if (prize.name === "Обычный мишка") {
-          if (rand >= 0.96 && rand < 0.99) { currentPrize = prize; break; }
-        } else {
-          if (rand >= 0.99) { currentPrize = prize; break; }
-        }
-      }
-      
-      if (currentPrize.name === "Звезды (1-5)") {
+      if (rand < 89) {
+        // 89% - Звезды (1-5)
         let stars = Math.floor(Math.random() * 5) + 1;
         currentPrize = { name: "Звезды", emoji: "⭐", price: stars, img: "" };
+      } 
+      else if (rand < 99) {
+        // 10% - Обычные подарки (Мишка или Роза)
+        let isBear = Math.random() < 0.5; // 50 на 50 внутри 10%
+        if (isBear) {
+          currentPrize = { name: "Мишка (обычный)", emoji: "🧸", price: 15, img: "" };
+        } else {
+          currentPrize = { name: "Роза (обычная)", emoji: "🌹", price: 25, img: "" };
+        }
+      } 
+      else {
+        // 1% - NFT (Случайный из списка 10 NFT)
+        let nftList = CASE_PRIZES.slice(0, 10); // Берем только первые 10 (это NFT)
+        currentPrize = nftList[Math.floor(Math.random() * nftList.length)];
       }
 
       document.getElementById('rouletteModal').style.display = 'flex';
