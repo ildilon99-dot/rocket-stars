@@ -88,38 +88,22 @@
         document.getElementById('btnStart').disabled = false;
         document.getElementById('status').innerText = 'Готов к игре!';
       } catch(e) {
-        document.getElementById('status').innerText = 'Сервер спит, подождите 30 сек...';
-        setTimeout(loadBalance, 3000);
+        // Тихо ждем и пробуем снова
+        document.getElementById('status').innerText = '⏳ Загрузка...';
+        setTimeout(loadBalance, 2000);
       }
     }
     loadBalance();
 
     function setMax() { document.getElementById('bet').value = balance; }
 
-    async function topup() {
-      let amount = parseInt(prompt("Сколько звезд купить? (1 звезда = 1 монета)", "50"));
-      if (!amount || amount < 1) return;
-
-      try {
-        const res = await fetch(`${API_URL}`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ action: 'create_invoice', user_id: userId, amount: amount })
-        });
-        const data = await res.json();
-        
-        if (data.invoice_url) {
-          window.Telegram.WebApp.openInvoice(data.invoice_url, (status) => {
-            if (status === 'paid') {
-              loadBalance();
-              alert("Оплата прошла успешно!");
-            }
-          });
-        } else {
-          alert("Ошибка сервера: " + JSON.stringify(data));
-        }
-      } catch(e) { 
-        alert("Сервер недоступен (спит). Подождите 30 секунд и попробуйте снова."); 
+    function topup() {
+      if (window.Telegram && window.Telegram.WebApp) {
+        // Отправляем боту сигнал и закрываем игру (перекидываем в чат)
+        window.Telegram.WebApp.sendData(JSON.stringify({ action: "topup" }));
+        window.Telegram.WebApp.close();
+      } else {
+        alert("Откройте игру через Telegram!");
       }
     }
 
@@ -128,7 +112,7 @@
       let betVal = parseInt(document.getElementById('bet').value);
       if (isNaN(betVal) || betVal < 10) { document.getElementById('status').innerText = '❌ Мин. ставка 10'; return; }
       
-      document.getElementById('status').innerText = '⏳ Проверка баланса...';
+      document.getElementById('status').innerText = '⏳ Проверка...';
       document.getElementById('btnStart').disabled = true;
       
       try {
@@ -170,7 +154,7 @@
         }, 100);
 
       } catch (e) {
-        document.getElementById('status').innerText = '❌ Сервер недоступен';
+        document.getElementById('status').innerText = '⏳ Загрузка...';
         document.getElementById('btnStart').disabled = false;
       }
     }
