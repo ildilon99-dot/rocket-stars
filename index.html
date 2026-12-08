@@ -9,9 +9,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: sans-serif; }
     body { background: radial-gradient(circle at 50% 0%, #1e264f 0%, #0a0e27 80%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     .header { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .balance-box { font-size: 14px; color: #9ca3af; }
+    .balance-box { font-size: 14px; color: #9ca3af; display: flex; align-items: center; gap: 8px; }
     .balance-val { font-size: 22px; font-weight: bold; color: #facc15; }
-    .topup-btn { background: #38bdf8; color: #0a0e27; border: none; padding: 10px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .icon-btn { background: #2a2f5a; border: none; color: #fff; font-size: 20px; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
     .game-area { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
     .rocket-wrapper { position: absolute; bottom: 20%; transition: transform 0.1s linear; display: flex; flex-direction: column; align-items: center; }
     .rocket { font-size: 80px; line-height: 1; }
@@ -28,13 +28,22 @@
     .btn-start { background: linear-gradient(135deg, #4ade80, #22c55e); box-shadow: 0 5px 15px rgba(34, 197, 94, 0.4); }
     .btn-cash { background: linear-gradient(135deg, #facc15, #eab308); box-shadow: 0 5px 15px rgba(234, 179, 8, 0.4); }
     .main-btn:disabled { opacity: 0.3; box-shadow: none; }
+    
+    /* Стили для модального окна промокода */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 100; }
+    .modal-content { background: #1a1f3a; padding: 20px; border-radius: 20px; width: 80%; max-width: 300px; text-align: center; }
+    .modal-input { width: 100%; padding: 12px; font-size: 18px; border-radius: 10px; border: 1px solid #333; background: #0a0e27; color: #fff; text-align: center; text-transform: uppercase; margin: 15px 0; outline: none; }
+    .modal-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #4ade80; color: #0a0e27; font-weight: bold; font-size: 16px; cursor: pointer; }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div class="balance-box">Баланс:<div class="balance-val"><span id="bal">...</span> ⭐</div></div>
-    <button class="topup-btn" onclick="topup()">+ Пополнить</button>
+    <div class="balance-box">
+      Баланс: <span class="balance-val" id="bal">...</span> ⭐
+      <button class="icon-btn" onclick="openPromoModal()">🎁</button>
+    </div>
+    <button class="topup-btn" style="background:#38bdf8; padding:8px 12px; border-radius:10px; border:none; font-weight:bold;" onclick="topup()">+ Пополнить</button>
   </div>
 
   <div class="game-area">
@@ -55,10 +64,18 @@
     <button class="main-btn btn-cash" id="btnCash" onclick="cashout()" disabled>ЗАБРАТЬ 💰</button>
   </div>
 
+  <!-- Модальное окно для промокода -->
+  <div class="modal" id="promoModal">
+    <div class="modal-content">
+      <h3>Введите промокод</h3>
+      <input type="text" id="promoInput" class="modal-input" placeholder="КОД">
+      <button class="modal-btn" onclick="activatePromo()">Активировать</button>
+      <button style="background:none; border:none; color:#9ca3af; margin-top:10px; cursor:pointer;" onclick="closePromoModal()">Отмена</button>
+    </div>
+  </div>
+
   <script>
-    // ТВОЯ ССЫЛКА НА СЕРВЕР
     const API_URL = 'https://rocket-bot-1-azwy.onrender.com/api';
-    
     let balance = 0;
     let currentBet = 0, multiplier = 1.0, gameActive = false, gameTimer = null, crashPoint = 0, rocketPos = 0;
     let userId = null;
@@ -71,7 +88,7 @@
           userId = window.Telegram.WebApp.initDataUnsafe.user.id;
         }
       }
-    } catch(e) { console.log("Не в Telegram"); }
+    } catch(e) {}
 
     if (!userId) userId = 123456789;
 
@@ -94,14 +111,35 @@
     }
     loadBalance();
 
-    function setMax() { document.getElementById('bet').value = balance; }
+    function openPromoModal() { document.getElementById('promoModal').style.display = 'flex'; }
+    function closePromoModal() { document.getElementById('promoModal').style.display = 'none'; }
 
-    function topup() {
-      if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot?start=topup");
-        window.Telegram.WebApp.close();
+    async function activatePromo() {
+      let code = document.getElementById('promoInput').value.toUpperCase().trim();
+      if (!code) return;
+
+      try {
+        const res = await fetch(`${API_URL}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action: 'check_promo', user_id: userId, code: code })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          alert(data.msg);
+          loadBalance(); // Обновляем баланс после активации
+        } else {
+          alert("❌ " + data.msg);
+        }
+      } catch(e) {
+        alert("Ошибка связи с сервером");
       }
+      closePromoModal();
     }
+
+    function setMax() { document.getElementById('bet').value = balance; }
+    function topup() { if (window.Telegram) { window.Telegram.WebApp.openTelegramLink("https://t.me/RocketStarsGame_bot"); window.Telegram.WebApp.close(); } }
 
     async function start() {
       if (gameActive) return;
@@ -177,7 +215,7 @@
           body: JSON.stringify({ action: 'win_bet', user_id: userId, win: winAmount })
         });
         loadBalance();
-      } catch (e) { console.log("Ошибка сохранения"); }
+      } catch (e) {}
     }
 
     function crash() {
