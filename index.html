@@ -157,7 +157,8 @@
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    const API_URL = 'https://rocket-bot-l4m9.onrender.com/api';
+    // НОВАЯ ССЫЛКА НА СЕРВЕР
+    const API_URL = 'https://rocket-bot-new-cfto.onrender.com/api';
     
     let balance = 0;
     let inventory = [];
@@ -173,36 +174,32 @@
 
     if (!userId) userId = 123456789;
 
-    // --- ЗАГРУЗКА ДАННЫХ (ЛОКАЛЬНО, БЕЗ СЕРВЕРА) ---
-    function loadData() {
-        let localBal = localStorage.getItem('rocket_balance');
-        if (localBal) balance = parseInt(localBal); else balance = 0;
-        
-        let localInv = localStorage.getItem('rocket_inventory');
-        if (localInv) { try { inventory = JSON.parse(localInv); } catch(e) {} }
-        
-        let localCodes = localStorage.getItem('rocket_used_codes');
-        if (localCodes) { try { usedCodes = JSON.parse(localCodes); } catch(e) {} }
-
-        updateUI();
-        renderInventory();
-        
-        if (tg && tg.CloudStorage) {
-            tg.CloudStorage.getItem('rocket_balance', (err, val) => {
-                if (val && parseInt(val) > balance) { balance = parseInt(val); updateUI(); }
+    // --- ЗАГРУЗКА ДАННЫХ (С СЕРВЕРА) ---
+    async function loadData() {
+        try {
+            const res = await fetch(`${API_URL}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: 'get_balance', user_id: userId })
             });
+            const data = await res.json();
+            balance = data.balance || 0;
+            updateUI();
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('status').innerText = 'Готов к игре!';
+        } catch(e) {
+            // Если сервер спит, берем из памяти
+            let localBal = localStorage.getItem('rocket_balance');
+            if (localBal) balance = parseInt(localBal); else balance = 0;
+            updateUI();
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('status').innerText = 'Готов к игре!';
         }
-        
-        document.getElementById('btnStart').disabled = false;
-        document.getElementById('status').innerText = 'Готов к игре!';
     }
 
     function updateUI() {
         document.getElementById('bal').innerText = balance;
         localStorage.setItem('rocket_balance', balance.toString());
-        if (tg && tg.CloudStorage) {
-            tg.CloudStorage.setItem('rocket_balance', balance.toString());
-        }
     }
 
     loadData();
@@ -258,41 +255,68 @@
         if (gameActive) return;
         let betVal = parseInt(document.getElementById('bet').value);
         if (isNaN(betVal) || betVal < 10) { document.getElementById('status').innerText = '❌ Мин. ставка 10'; return; }
-        if (betVal > balance) { document.getElementById('status').innerText = '❌ Мало монет'; return; }
-
-        balance -= betVal; 
-        updateUI();
-        currentBet = betVal;
         
-        gameActive = true; multiplier = 1.0; rocketPos = 0;
-        crashPoint = Math.max(1.01, (0.96 / (1 - Math.random())));
-
+        document.getElementById('status').innerText = '⏳ Проверка...';
         document.getElementById('btnStart').disabled = true;
-        document.getElementById('btnCash').disabled = false;
-        document.getElementById('mult').className = 'multiplier';
-        document.getElementById('mult').innerText = 'x1.00';
-        document.getElementById('status').innerText = 'Ракета в полете...';
-        
-        let rw = document.getElementById('rocketWrapper');
-        rw.style.transform = 'translateY(0)';
-        document.getElementById('flame').style.display = 'block';
 
-        gameTimer = setInterval(() => {
-            multiplier += 0.02 + (multiplier * 0.005);
-            document.getElementById('mult').innerText = 'x' + multiplier.toFixed(2);
-            rocketPos += 2;
-            rw.style.transform = `translateY(-${Math.min(rocketPos, 200)}px)`;
-            if (multiplier >= crashPoint) crash();
-        }, 100);
+        try {
+            const res = await fetch(`${API_URL}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: 'start_bet', user_id: userId, bet: betVal })
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                document.getElementById('status').innerText = '❌ ' + (data.error || 'Ошибка');
+                document.getElementById('btnStart').disabled = false;
+                return;
+            }
+
+            balance = data.new_balance;
+            updateUI();
+            currentBet = betVal;
+
+            gameActive = true; multiplier = 1.0; rocketPos = 0;
+            crashPoint = Math.max(1.01, (0.96 / (1 - Math.random())));
+
+            document.getElementById('btnCash').disabled = false;
+            document.getElementById('mult').className = 'multiplier';
+            document.getElementById('mult').innerText = 'x1.00';
+            document.getElementById('status').innerText = 'Ракета в полете...';
+
+            let rw = document.getElementById('rocketWrapper');
+            rw.style.transform = 'translateY(0)';
+            document.getElementById('flame').style.display = 'block';
+
+            gameTimer = setInterval(() => {
+                multiplier += 0.02 + (multiplier * 0.005);
+                document.getElementById('mult').innerText = 'x' + multiplier.toFixed(2);
+                rocketPos += 2;
+                rw.style.transform = `translateY(-${Math.min(rocketPos, 200)}px)`;
+                if (multiplier >= crashPoint) crash();
+            }, 100);
+
+        } catch(e) {
+            document.getElementById('status').innerText = '⏳ Загрузка...';
+            document.getElementById('btnStart').disabled = false;
+        }
     }
 
-    function cashout() {
+    async function cashout() {
         if (!gameActive) return;
         clearInterval(gameTimer); gameActive = false;
         let winAmount = Math.floor(currentBet * multiplier);
-        balance += winAmount; 
-        updateUI();
         
+        try {
+            await fetch(`${API_URL}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ action: 'win_bet', user_id: userId, win: winAmount })
+            });
+            loadData();
+        } catch(e) {}
+
         document.getElementById('btnStart').disabled = false;
         document.getElementById('btnCash').disabled = true;
         document.getElementById('status').innerText = `✅ Забрано x${multiplier.toFixed(2)} (+${winAmount})`;
@@ -305,11 +329,12 @@
         document.getElementById('mult').className = 'multiplier crashed';
         document.getElementById('mult').innerText = 'x' + multiplier.toFixed(2) + ' 💥';
         document.getElementById('status').innerText = `💥 Взрыв! Потеряно ${currentBet}`;
+
         document.getElementById('btnStart').disabled = false;
         document.getElementById('btnCash').disabled = true;
         document.getElementById('flame').style.display = 'none';
         document.getElementById('rocketWrapper').style.transform = 'translateY(0)';
-        
+
         setTimeout(() => {
             if (!gameActive) {
                 document.getElementById('mult').className = 'multiplier';
