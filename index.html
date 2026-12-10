@@ -188,7 +188,6 @@
             document.getElementById('btnStart').disabled = false;
             document.getElementById('status').innerText = 'Готов к игре!';
         } catch(e) {
-            // Если сервер спит, берем из памяти
             let localBal = localStorage.getItem('rocket_balance');
             if (localBal) balance = parseInt(localBal); else balance = 0;
             updateUI();
